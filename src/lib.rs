@@ -60,15 +60,33 @@
 // Disallow warnings in examples.
 #![doc(test(attr(deny(warnings))))]
 
+#[cfg(not(target_os = "fluxos"))]
 use std::fmt;
-#[cfg(not(any(target_os = "redox", target_os = "wasi", target_os = "horizon")))]
+#[cfg(not(any(
+    target_os = "fluxos",
+    target_os = "redox",
+    target_os = "wasi",
+    target_os = "horizon"
+)))]
 use std::io::IoSlice;
-#[cfg(not(any(target_os = "redox", target_os = "wasi", target_os = "horizon")))]
+#[cfg(not(any(
+    target_os = "fluxos",
+    target_os = "redox",
+    target_os = "wasi",
+    target_os = "horizon"
+)))]
 use std::marker::PhantomData;
-#[cfg(not(any(target_os = "redox", target_os = "wasi", target_os = "horizon")))]
+#[cfg(not(any(
+    target_os = "fluxos",
+    target_os = "redox",
+    target_os = "wasi",
+    target_os = "horizon"
+)))]
 use std::mem;
+#[cfg(not(target_os = "fluxos"))]
 use std::mem::MaybeUninit;
 use std::net::SocketAddr;
+#[cfg(not(target_os = "fluxos"))]
 use std::ops::{Deref, DerefMut};
 use std::time::Duration;
 
@@ -105,6 +123,7 @@ macro_rules! impl_debug {
 }
 
 /// Macro to convert from one network type to another.
+#[cfg(not(target_os = "fluxos"))]
 macro_rules! from {
     ($from: ty, $for: ty) => {
         impl From<$from> for $for {
@@ -123,6 +142,7 @@ macro_rules! from {
 }
 
 /// Link to online documentation for (almost) all supported OSs.
+#[cfg(not(target_os = "fluxos"))]
 #[rustfmt::skip]
 macro_rules! man_links {
     // Links to all OSs.
@@ -172,8 +192,11 @@ macro_rules! man_links {
     };
 }
 
+#[cfg_attr(target_os = "fluxos", path = "fluxos/sockaddr.rs")]
 mod sockaddr;
+#[cfg_attr(target_os = "fluxos", path = "fluxos/socket.rs")]
 mod socket;
+#[cfg_attr(target_os = "fluxos", path = "fluxos/sockref.rs")]
 mod sockref;
 
 #[cfg_attr(
@@ -181,15 +204,25 @@ mod sockref;
     path = "sys/unix.rs"
 )]
 #[cfg_attr(windows, path = "sys/windows.rs")]
+#[cfg_attr(target_os = "fluxos", path = "fluxos/sys.rs")]
 mod sys;
 
-#[cfg(not(any(windows, unix, all(target_os = "wasi", not(target_env = "p1")))))]
+#[cfg(not(any(
+    windows,
+    unix,
+    target_os = "fluxos",
+    all(target_os = "wasi", not(target_env = "p1"))
+)))]
 compile_error!("Socket2 doesn't support the compile target");
 
 use sys::c_int;
 
+#[cfg(target_os = "fluxos")]
+pub use sockaddr::SockAddr;
+#[cfg(not(target_os = "fluxos"))]
 pub use sockaddr::{sa_family_t, socklen_t, SockAddr, SockAddrStorage};
 #[cfg(not(any(
+    target_os = "fluxos",
     target_os = "haiku",
     target_os = "illumos",
     target_os = "netbsd",
@@ -199,6 +232,8 @@ pub use sockaddr::{sa_family_t, socklen_t, SockAddr, SockAddrStorage};
 )))]
 pub use socket::InterfaceIndexOrAddress;
 pub use socket::Socket;
+#[cfg(target_os = "fluxos")]
+pub use sockref::AsSocket;
 pub use sockref::SockRef;
 #[cfg(all(feature = "all", target_os = "linux"))]
 pub use sys::CcidEndpoints;
@@ -388,11 +423,21 @@ impl From<Protocol> for c_int {
 /// Flags for incoming messages.
 ///
 /// Flags provide additional information about incoming messages.
-#[cfg(not(any(target_os = "redox", target_os = "wasi", target_os = "horizon")))]
+#[cfg(not(any(
+    target_os = "fluxos",
+    target_os = "redox",
+    target_os = "wasi",
+    target_os = "horizon"
+)))]
 #[derive(Copy, Clone, Eq, PartialEq)]
 pub struct RecvFlags(c_int);
 
-#[cfg(not(any(target_os = "redox", target_os = "wasi", target_os = "horizon")))]
+#[cfg(not(any(
+    target_os = "fluxos",
+    target_os = "redox",
+    target_os = "wasi",
+    target_os = "horizon"
+)))]
 impl RecvFlags {
     /// Check if the message contains a truncated datagram.
     ///
@@ -410,15 +455,18 @@ impl RecvFlags {
 /// A version of [`IoSliceMut`] that allows the buffer to be uninitialised.
 ///
 /// [`IoSliceMut`]: std::io::IoSliceMut
+#[cfg(not(target_os = "fluxos"))]
 #[repr(transparent)]
 pub struct MaybeUninitSlice<'a>(sys::MaybeUninitSlice<'a>);
 
+#[cfg(not(target_os = "fluxos"))]
 impl<'a> fmt::Debug for MaybeUninitSlice<'a> {
     fn fmt(&self, fmt: &mut fmt::Formatter<'_>) -> fmt::Result {
         fmt::Debug::fmt(self.0.as_slice(), fmt)
     }
 }
 
+#[cfg(not(target_os = "fluxos"))]
 impl<'a> MaybeUninitSlice<'a> {
     /// Creates a new `MaybeUninitSlice` wrapping a byte slice.
     ///
@@ -430,6 +478,7 @@ impl<'a> MaybeUninitSlice<'a> {
     }
 }
 
+#[cfg(not(target_os = "fluxos"))]
 impl<'a> Deref for MaybeUninitSlice<'a> {
     type Target = [MaybeUninit<u8>];
 
@@ -438,6 +487,7 @@ impl<'a> Deref for MaybeUninitSlice<'a> {
     }
 }
 
+#[cfg(not(target_os = "fluxos"))]
 impl<'a> DerefMut for MaybeUninitSlice<'a> {
     fn deref_mut(&mut self) -> &mut [MaybeUninit<u8>] {
         self.0.as_mut_slice()
@@ -448,6 +498,7 @@ impl<'a> DerefMut for MaybeUninitSlice<'a> {
 ///
 /// See [`Socket::set_tcp_keepalive`].
 #[derive(Debug, Clone)]
+#[cfg_attr(target_os = "fluxos", allow(dead_code))]
 pub struct TcpKeepalive {
     #[cfg_attr(
         any(target_os = "openbsd", target_os = "haiku", target_os = "vita"),
@@ -536,6 +587,7 @@ impl TcpKeepalive {
     /// specifications may be omitted.
     #[cfg(any(
         target_os = "android",
+        target_os = "fluxos",
         target_os = "dragonfly",
         target_os = "emscripten",
         target_os = "freebsd",
@@ -568,6 +620,7 @@ impl TcpKeepalive {
         feature = "all",
         any(
             target_os = "android",
+            target_os = "fluxos",
             target_os = "dragonfly",
             target_os = "emscripten",
             target_os = "freebsd",
@@ -598,7 +651,12 @@ impl TcpKeepalive {
 ///
 /// This wraps `msghdr` on Unix and `WSAMSG` on Windows. Also see [`MsgHdrMut`]
 /// for the variant used by `recvmsg(2)`.
-#[cfg(not(any(target_os = "redox", target_os = "wasi", target_os = "horizon")))]
+#[cfg(not(any(
+    target_os = "fluxos",
+    target_os = "redox",
+    target_os = "wasi",
+    target_os = "horizon"
+)))]
 #[repr(transparent)]
 pub struct MsgHdr<'addr, 'bufs, 'control> {
     inner: sys::msghdr,
@@ -606,7 +664,12 @@ pub struct MsgHdr<'addr, 'bufs, 'control> {
     _lifetimes: PhantomData<(&'addr SockAddr, &'bufs IoSlice<'bufs>, &'control [u8])>,
 }
 
-#[cfg(not(any(target_os = "redox", target_os = "wasi", target_os = "horizon")))]
+#[cfg(not(any(
+    target_os = "fluxos",
+    target_os = "redox",
+    target_os = "wasi",
+    target_os = "horizon"
+)))]
 impl<'addr, 'bufs, 'control> MsgHdr<'addr, 'bufs, 'control> {
     /// Create a new `MsgHdr` with all empty/zero fields.
     #[allow(clippy::new_without_default)]
@@ -661,21 +724,36 @@ impl<'addr, 'bufs, 'control> MsgHdr<'addr, 'bufs, 'control> {
     }
 }
 
-#[cfg(not(any(target_os = "redox", target_os = "wasi", target_os = "horizon")))]
+#[cfg(not(any(
+    target_os = "fluxos",
+    target_os = "redox",
+    target_os = "wasi",
+    target_os = "horizon"
+)))]
 impl<'name, 'bufs, 'control> fmt::Debug for MsgHdr<'name, 'bufs, 'control> {
     fn fmt(&self, fmt: &mut fmt::Formatter<'_>) -> fmt::Result {
         "MsgHdr".fmt(fmt)
     }
 }
 
-#[cfg(not(any(target_os = "redox", target_os = "wasi", target_os = "horizon")))]
+#[cfg(not(any(
+    target_os = "fluxos",
+    target_os = "redox",
+    target_os = "wasi",
+    target_os = "horizon"
+)))]
 unsafe impl Send for MsgHdr<'_, '_, '_> {}
 
 /// Configuration of a `recvmsg(2)` system call.
 ///
 /// This wraps `msghdr` on Unix and `WSAMSG` on Windows. Also see [`MsgHdr`] for
 /// the variant used by `sendmsg(2)`.
-#[cfg(not(any(target_os = "redox", target_os = "wasi", target_os = "horizon")))]
+#[cfg(not(any(
+    target_os = "fluxos",
+    target_os = "redox",
+    target_os = "wasi",
+    target_os = "horizon"
+)))]
 #[repr(transparent)]
 pub struct MsgHdrMut<'addr, 'bufs, 'control> {
     inner: sys::msghdr,
@@ -687,7 +765,12 @@ pub struct MsgHdrMut<'addr, 'bufs, 'control> {
     )>,
 }
 
-#[cfg(not(any(target_os = "redox", target_os = "wasi", target_os = "horizon")))]
+#[cfg(not(any(
+    target_os = "fluxos",
+    target_os = "redox",
+    target_os = "wasi",
+    target_os = "horizon"
+)))]
 impl<'addr, 'bufs, 'control> MsgHdrMut<'addr, 'bufs, 'control> {
     /// Create a new `MsgHdrMut` with all empty/zero fields.
     #[allow(clippy::new_without_default)]
@@ -744,18 +827,33 @@ impl<'addr, 'bufs, 'control> MsgHdrMut<'addr, 'bufs, 'control> {
     }
 }
 
-#[cfg(not(any(target_os = "redox", target_os = "wasi", target_os = "horizon")))]
+#[cfg(not(any(
+    target_os = "fluxos",
+    target_os = "redox",
+    target_os = "wasi",
+    target_os = "horizon"
+)))]
 impl<'name, 'bufs, 'control> fmt::Debug for MsgHdrMut<'name, 'bufs, 'control> {
     fn fmt(&self, fmt: &mut fmt::Formatter<'_>) -> fmt::Result {
         "MsgHdrMut".fmt(fmt)
     }
 }
 
-#[cfg(not(any(target_os = "redox", target_os = "wasi", target_os = "horizon")))]
+#[cfg(not(any(
+    target_os = "fluxos",
+    target_os = "redox",
+    target_os = "wasi",
+    target_os = "horizon"
+)))]
 unsafe impl Send for MsgHdrMut<'_, '_, '_> {}
 
 #[test]
-#[cfg(not(any(target_os = "redox", target_os = "wasi", target_os = "horizon")))]
+#[cfg(not(any(
+    target_os = "fluxos",
+    target_os = "redox",
+    target_os = "wasi",
+    target_os = "horizon"
+)))]
 fn regression_673() {
     // NOTE: ideally this would be moved into the tests directory, but at the
     // time of writing Miri doesn't support recvmsg.
